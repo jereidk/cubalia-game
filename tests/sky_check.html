@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>skycheck</title>
+<style>body{background:#111;color:#eee;font:16px monospace;white-space:pre-wrap;padding:16px}</style>
+<pre id="o">compilando…</pre>
+<script src="sky_F26.js"></script>
+<script src="sky_F27.js"></script>
+<script>
+function compile(label, V, F){
+  var c=document.createElement('canvas');
+  var gl=c.getContext('webgl')||c.getContext('experimental-webgl');
+  if(!gl) return label+': NO WEBGL';
+  function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    return {s:s, ok:gl.getShaderParameter(s,gl.COMPILE_STATUS), log:gl.getShaderInfoLog(s)||''};}
+  var vsrc='attribute vec3 position;uniform mat4 projectionMatrix;uniform mat4 modelViewMatrix;\n'+V;
+  var vs=sh(gl.VERTEX_SHADER, vsrc);
+  var fsrc='precision highp float;\n'+F.replace('#include <colorspace_fragment>','');
+  var fsx=sh(gl.FRAGMENT_SHADER, fsrc);
+  var p=gl.createProgram();gl.attachShader(p,vs.s);gl.attachShader(p,fsx.s);gl.linkProgram(p);
+  var ok=vs.ok&&fsx.ok&&gl.getProgramParameter(p,gl.LINK_STATUS);
+  var msg=label+': '+(ok?'OK (compila y enlaza)':'FAIL');
+  if(!vs.ok) msg+='\n  VS: '+vs.log;
+  if(!fsx.ok) msg+='\n  FS: '+fsx.log;
+  return msg;
+}
+try{
+  var out=compile('Fase 26', window.SKY_F26.V, window.SKY_F26.F)+'\n\n'+
+          compile('Fase 27', window.SKY_F27.V, window.SKY_F27.F);
+}catch(e){ var out='ERROR: '+e; }
+document.getElementById('o').textContent=out;
+document.title='skycheck done';
+</script>
